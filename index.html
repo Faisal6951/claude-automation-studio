@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Claude Automation Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0b0e;
+  --surface:#111318;
+  --surface2:#181c24;
+  --surface3:#1e2330;
+  --border:#252a38;
+  --border2:#2e3547;
+  --accent:#ff6b35;
+  --accent-dim:#ff6b3520;
+  --accent2:#ff9a6c;
+  --blue:#4a9eff;
+  --blue-dim:#4a9eff18;
+  --green:#34d399;
+  --green-dim:#34d39918;
+  --purple:#a78bfa;
+  --purple-dim:#a78bfa18;
+  --yellow:#fbbf24;
+  --yellow-dim:#fbbf2418;
+  --red:#f87171;
+  --text:#e2e8f0;
+  --text-muted:#64748b;
+  --text-faint:#3a4358;
+  --radius:10px;
+  --radius-lg:16px;
+  --sidebar:240px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;font-size:14px}
+
+/* ── SIDEBAR ── */
+#sidebar{width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.logo-text{font-size:13px;font-weight:600;letter-spacing:-.01em}
+.logo-sub{font-size:10px;color:var(--text-muted);font-weight:400}
+nav{padding:12px 10px;flex:1;display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text-muted);font-size:13px;font-weight:500;transition:all .15s;border:1px solid transparent}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);border-color:#ff6b3530}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border)}
+.api-status{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)}
+.status-dot-live{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.status-text{font-size:11px;color:var(--text-muted)}<br>.status-text strong{color:var(--green);display:block;font-size:12px}
+
+/* ── MAIN ── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:0 24px;height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--surface)}
+.topbar-title{font-size:15px;font-weight:600}
+.topbar-sub{font-size:12px;color:var(--text-muted);margin-top:1px}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;font-family:'Inter',sans-serif;cursor:pointer;transition:all .15s;border:1px solid var(--border2);background:var(--surface2);color:var(--text-muted)}
+.btn:hover{color:var(--text);border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent2);border-color:var(--accent2)}
+
+#content{flex:1;overflow-y:auto;padding:24px}
+#content::-webkit-scrollbar{width:4px}
+#content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── PANELS ── */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── STATS ROW ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px}
+.stat-label{font-size:11px;color:var(--text-muted);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.stat-value{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.stat-change{font-size:11px;margin-top:6px;display:flex;align-items:center;gap:4px}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--red)}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-size:14px;font-weight:600}
+.section-sub{font-size:12px;color:var(--text-muted);margin-top:2px}
+
+/* ── WORKFLOW CARDS ── */
+.workflows-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.workflow-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.workflow-card:hover{border-color:var(--border2);background:var(--surface2);transform:translateY(-1px)}
+.workflow-card.running{border-color:#34d39940}
+.workflow-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.workflow-card.orange::before{background:var(--accent)}
+.workflow-card.blue::before{background:var(--blue)}
+.workflow-card.green::before{background:var(--green)}
+.workflow-card.purple::before{background:var(--purple)}
+.workflow-card.yellow::before{background:var(--yellow)}
+.wf-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.wf-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.wf-icon.orange{background:var(--accent-dim)}
+.wf-icon.blue{background:var(--blue-dim)}
+.wf-icon.green{background:var(--green-dim)}
+.wf-icon.purple{background:var(--purple-dim)}
+.wf-icon.yellow{background:var(--yellow-dim)}
+.wf-badge{font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px}
+.wf-badge.active{background:var(--green-dim);color:var(--green)}
+.wf-badge.paused{background:var(--yellow-dim);color:var(--yellow)}
+.wf-badge.draft{background:var(--surface3);color:var(--text-muted)}
+.wf-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.wf-desc{font-size:11px;color:var(--text-muted);line-height:1.5;margin-bottom:14px}
+.wf-footer{display:flex;align-items:center;justify-content:space-between}
+.wf-runs{font-size:11px;color:var(--text-muted)}
+.wf-runs strong{color:var(--text);font-weight:600}
+.wf-toggle{width:32px;height:18px;background:var(--surface3);border-radius:20px;border:1px solid var(--border2);cursor:pointer;position:relative;transition:background .2s}
+.wf-toggle.on{background:var(--green)}
+.wf-toggle::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;background:#fff;border-radius:50%;transition:left .2s}
+.wf-toggle.on::after{left:16px}
+
+/* ── PROMPT TESTER ── */
+.tester-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tester-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);display:flex;flex-direction:column;height:420px}
+.tester-panel-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.tester-panel-title{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+.tester-body{flex:1;padding:14px 16px;overflow-y:auto}
+.tester-body::-webkit-scrollbar{width:3px}
+.tester-body::-webkit-scrollbar-thumb{background:var(--border2)}
+.prompt-select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:12px;font-family:'Inter',sans-serif;margin-bottom:10px;outline:none}
+.prompt-select:focus{border-color:var(--accent)}
+textarea.prompt-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:12px;color:var(--text);font-size:12px;font-family:'JetBrains Mono',monospace;resize:none;height:120px;outline:none;line-height:1.6}
+textarea.prompt-input:focus{border-color:var(--accent)}
+.prompt-input::placeholder{color:var(--text-faint)}
+.tester-footer{padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:8px;align-items:center}
+.model-tag{font-size:10px;color:var(--text-muted);background:var(--surface2);border:1px solid var(--border);padding:4px 10px;border-radius:20px;font-family:'JetBrains Mono',monospace}
+.run-btn{margin-left:auto;padding:8px 18px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all .15s}
+.run-btn:hover{background:var(--accent2)}
+.run-btn:disabled{background:var(--surface3);color:var(--text-faint);cursor:not-allowed}
+.output-area{height:100%;display:flex;flex-direction:column;gap:10px}
+.output-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-faint);gap:8px;font-size:12px}
+.output-placeholder-icon{font-size:28px;opacity:.4}
+.output-block{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.7;color:var(--text)}
+.output-block code{font-family:'JetBrains Mono',monospace;background:var(--surface3);padding:1px 5px;border-radius:4px;font-size:11px}
+.output-block pre{background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:10px;margin:8px 0;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6}
+.typing-dots{display:flex;gap:4px;align-items:center;padding:8px 0}
+.typing-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:tdot 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.output-meta{display:flex;gap:10px;font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-top:4px}
+.output-meta span{background:var(--surface2);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+
+/* ── LOGS ── */
+.log-table{width:100%;border-collapse:collapse}
+.log-table th{text-align:left;font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
+.log-table td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-muted)}
+.log-table td:first-child{color:var(--text);font-weight:500}
+.log-table tr:hover td{background:var(--surface2)}
+.log-status{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600}
+.log-status.success{background:var(--green-dim);color:var(--green)}
+.log-status.failed{background:#f8717120;color:var(--red)}
+.log-status.running{background:var(--blue-dim);color:var(--blue)}
+
+/* ── MODAL ── */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);width:480px;max-width:90vw;padding:28px}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.modal-sub{font-size:12px;color:var(--text-muted);margin-bottom:22px;line-height:1.5}
+.modal-input{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;outline:none;margin-bottom:8px}
+.modal-input:focus{border-color:var(--accent)}
+.modal-hint{font-size:11px;color:var(--text-muted);margin-bottom:20px;line-height:1.5}
+.modal-hint a{color:var(--accent2);text-decoration:none}
+.modal-actions{display:flex;gap:10px}
+.modal-actions .btn{flex:1;padding:10px;text-align:center;font-size:13px}
+.modal-actions .btn.primary{font-weight:600}
+
+/* ── EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--text-muted);gap:10px;text-align:center}
+.empty-icon{font-size:36px;opacity:.4}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">AutoStudio</div>
+      <div class="logo-sub">Claude Automation Platform</div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-label">Workspace</div>
+    <div class="nav-item active" onclick="switchPanel('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="switchPanel('workflows')">
+      <span class="nav-icon">◎</span> Workflows
+      <span class="nav-badge">6</span>
+    </div>
+    <div class="nav-item" onclick="switchPanel('tester')">
+      <span class="nav-icon">▷</span> Prompt Tester
+    </div>
+    <div class="nav-item" onclick="switchPanel('logs')">
+      <span class="nav-icon">≡</span> Run Logs
+    </div>
+    <div class="nav-label">Settings</div>
+    <div class="nav-item" onclick="openModal()">
+      <span class="nav-icon">⚙</span> API Keys
+    </div>
+    <div class="nav-item" onclick="switchPanel('docs')">
+      <span class="nav-icon">⊡</span> Documentation
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="api-status">
+      <div class="status-dot-live"></div>
+      <div class="status-text">
+        <strong id="api-mode-label">Demo Mode</strong>
+        claude-sonnet-4
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-sub" id="topbar-sub">Overview of your automation workspace</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" onclick="openModal()">⚙ Configure API Key</button>
+      <button class="btn primary" onclick="switchPanel('workflows')">+ New Workflow</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- DASHBOARD PANEL -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Runs Today</div>
+          <div class="stat-value" style="color:var(--accent)">1,284</div>
+          <div class="stat-change up">↑ 18% from yesterday</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Success Rate</div>
+          <div class="stat-value" style="color:var(--green)">98.3%</div>
+          <div class="stat-change up">↑ 0.4% this week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Workflows</div>
+          <div class="stat-value" style="color:var(--blue)">4</div>
+          <div class="stat-change" style="color:var(--text-muted)">2 paused · 1 draft</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Response Time</div>
+          <div class="stat-value" style="color:var(--purple)">1.4s</div>
+          <div class="stat-change down">↓ 0.3s improvement</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title">Active Workflows</div>
+          <div class="section-sub">Running automations in your workspace</div>
+        </div>
+        <button class="btn" onclick="switchPanel('workflows')">View All →</button>
+      </div>
+
+      <div class="workflows-grid">
+        <div class="workflow-card orange" onclick="switchPanel('tester')">
+          <div class="wf-header">
+            <div class="wf-icon orange">📧</div>
+            <span class="wf-badge active">Active</span>
+          </div>
+          <div class="wf-name">Email Auto-Responder</div>
+          <div class="wf-desc">Reads incoming emails and drafts intelligent replies using Claude. Integrates with Gmail via n8n webhook.</div>
+          <div class="wf-footer">
+            <div class="wf-runs"><strong>342</strong> runs today</div>
+            <div class="wf-toggle on" onclick="event.stopPropagation();this.classList.toggle('on')"></div>
+          </div>
+        </div>
+        <div class="workflow-card blue" onclick="switchPanel('tester')">
+          <div class="wf-header">
+            <div class="wf-icon blue">📄</div>
+            <span class="wf-badge active">Active</span>
+          </div>
+          <div class="wf-name">Document Summarizer</div>
+          <div class="wf-desc">Accepts PDF/text uploads, extracts key insights, and generates structured summaries with action items.</div>
+          <div class="wf-footer">
+            <div class="wf-runs"><strong>89</strong> runs today</div>
+            <div class="wf-toggle on" onclick="event.stopPropagation();this.classList.toggle('on')"></div>
+          </div>
+        </div>
+        <div class="workflow-card green" onclick="switchPanel('tester')">
+          <div class="wf-header">
+            <div class="wf-icon green">🎯</div>
+            <span class="wf-badge active">Active</span>
+          </div>
+          <div class="wf-name">Lead Qualifier</div>
+          <div class="wf-desc">Scores inbound CRM leads from Go High Level using Claude. Routes hot leads to sales team via Slack.</div>
+          <div class="wf-footer">
+            <div class="wf-runs"><strong>217</strong> runs today</div>
+            <div class="wf-toggle on" onclick="event.stopPropagation();this.classList.toggle('on')"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title">Recent Activity</div>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
+        <table class="log-table" style="width:100%">
+          <thead><tr>
+            <th>Workflow</th><th>Trigger</th><th>Status</th><th>Duration</th><th>Time</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Email Auto-Responder</td><td>Gmail webhook</td><td><span class="log-status success">✓ Success</span></td><td>1.2s</td><td>2 min ago</td></tr>
+            <tr><td>Lead Qualifier</td><td>GHL form submit</td><td><span class="log-status success">✓ Success</span></td><td>0.9s</td><td>5 min ago</td></tr>
+            <tr><td>Document Summarizer</td><td>File upload</td><td><span class="log-status success">✓ Success</span></td><td>3.1s</td><td>12 min ago</td></tr>
+            <tr><td>Content Generator</td><td>Schedule (9:00 AM)</td><td><span class="log-status failed">✗ Failed</span></td><td>—</td><td>23 min ago</td></tr>
+            <tr><td>Email Auto-Responder</td><td>Gmail webhook</td><td><span class="log-status success">✓ Success</span></td><td>1.4s</td><td>31 min ago</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- WORKFLOWS PANEL -->
+    <div class="panel" id="panel-workflows">
+      <div class="workflows-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="workflow-card orange">
+          <div class="wf-header"><div class="wf-icon orange">📧</div><span class="wf-badge active">Active</span></div>
+          <div class="wf-name">Email Auto-Responder</div>
+          <div class="wf-desc">Reads incoming emails, understands context, and drafts personalized replies via Claude. Powered by Gmail + n8n.</div>
+          <div class="wf-footer"><div class="wf-runs"><strong>342</strong> runs today</div><div class="wf-toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="workflow-card blue">
+          <div class="wf-header"><div class="wf-icon blue">📄</div><span class="wf-badge active">Active</span></div>
+          <div class="wf-name">Document Summarizer</div>
+          <div class="wf-desc">Upload any document and Claude extracts key insights, bullet points, and action items in seconds.</div>
+          <div class="wf-footer"><div class="wf-runs"><strong>89</strong> runs today</div><div class="wf-toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="workflow-card green">
+          <div class="wf-header"><div class="wf-icon green">🎯</div><span class="wf-badge active">Active</span></div>
+          <div class="wf-name">Lead Qualifier</div>
+          <div class="wf-desc">Scores and qualifies inbound leads from Go High Level CRM. Hot leads routed to Slack instantly.</div>
+          <div class="wf-footer"><div class="wf-runs"><strong>217</strong> runs today</div><div class="wf-toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="workflow-card purple">
+          <div class="wf-header"><div class="wf-icon purple">✍️</div><span class="wf-badge active">Active</span></div>
+          <div class="wf-name">Content Generator</div>
+          <div class="wf-desc">Generates social media posts, blog drafts, and ad copy from a simple brief. Scheduled daily at 9 AM.</div>
+          <div class="wf-footer"><div class="wf-runs"><strong>12</strong> runs today</div><div class="wf-toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="workflow-card yellow">
+          <div class="wf-header"><div class="wf-icon yellow">🎧</div><span class="wf-badge paused">Paused</span></div>
+          <div class="wf-name">Support Ticket Router</div>
+          <div class="wf-desc">Classifies support tickets by urgency and topic. Routes to the right team member automatically.</div>
+          <div class="wf-footer"><div class="wf-runs"><strong>0</strong> runs today</div><div class="wf-toggle" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="workflow-card orange" style="border-style:dashed;cursor:pointer" onclick="openModal()">
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:120px;color:var(--text-faint);gap:8px">
+            <div style="font-size:28px">+</div>
+            <div style="font-size:12px;font-weight:600">New Workflow</div>
+            <div style="font-size:11px;text-align:center">Connect Claude to any app or automation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROMPT TESTER PANEL -->
+    <div class="panel" id="panel-tester">
+      <div class="tester-grid">
+        <!-- INPUT -->
+        <div class="tester-panel">
+          <div class="tester-panel-header">
+            <span class="tester-panel-title">Prompt Input</span>
+            <select id="template-select" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-size:11px;padding:4px 8px;border-radius:6px;font-family:'Inter',sans-serif;outline:none" onchange="loadTemplate()">
+              <option value="">— Load Template —</option>
+              <option value="email">Email Responder</option>
+              <option value="lead">Lead Qualifier</option>
+              <option value="summarize">Document Summarizer</option>
+              <option value="content">Content Generator</option>
+              <option value="classify">Support Classifier</option>
+            </select>
+          </div>
+          <div class="tester-body" style="display:flex;flex-direction:column;gap:10px">
+            <div>
+              <div style="font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">System Prompt</div>
+              <textarea class="prompt-input" id="system-prompt" rows="4" placeholder="You are a helpful AI assistant...">You are an expert Claude automation specialist. Be concise, structured, and always return results in a clear format.</textarea>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">User Message</div>
+              <textarea class="prompt-input" id="user-prompt" style="height:140px" placeholder="Enter your prompt here...">Hi! Can you explain how Claude API automation works and give me a quick example?</textarea>
+            </div>
+          </div>
+          <div class="tester-footer">
+            <span class="model-tag">claude-sonnet-4</span>
+            <span id="token-estimate" style="font-size:10px;color:var(--text-muted)">~24 tokens</span>
+            <button class="run-btn" id="run-btn" onclick="runPrompt()">▷ Run</button>
+          </div>
+        </div>
+
+        <!-- OUTPUT -->
+        <div class="tester-panel">
+          <div class="tester-panel-header">
+            <span class="tester-panel-title">Output</span>
+            <span id="output-status" style="font-size:11px;color:var(--text-muted)">Ready</span>
+          </div>
+          <div class="tester-body">
+            <div id="output-area">
+              <div class="output-placeholder">
+                <div class="output-placeholder-icon">▷</div>
+                <div>Run a prompt to see Claude's response</div>
+              </div>
+            </div>
+          </div>
+          <div class="tester-footer" id="output-meta-bar" style="display:none">
+            <div class="output-meta">
+              <span id="meta-time">—</span>
+              <span id="meta-tokens">—</span>
+              <span id="meta-model">claude-sonnet-4</span>
+            </div>
+            <button class="btn" style="font-size:11px;padding:5px 10px" onclick="copyOutput()">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGS PANEL -->
+    <div class="panel" id="panel-logs">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
+        <table class="log-table" style="width:100%">
+          <thead><tr>
+            <th>Workflow</th><th>Trigger</th><th>Input Preview</th><th>Status</th><th>Tokens</th><th>Duration</th><th>Timestamp</th>
+          </tr></thead>
+          <tbody id="log-tbody">
+            <tr><td>Email Auto-Responder</td><td>Gmail webhook</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Subject: Meeting resch...</td><td><span class="log-status success">✓ Success</span></td><td>312</td><td>1.2s</td><td>Today 14:32</td></tr>
+            <tr><td>Lead Qualifier</td><td>GHL form</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Name: John D, Budget: $...</td><td><span class="log-status success">✓ Success</span></td><td>189</td><td>0.9s</td><td>Today 14:29</td></tr>
+            <tr><td>Document Summarizer</td><td>File upload</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Q3_Report_2024.pdf (4p)</td><td><span class="log-status success">✓ Success</span></td><td>891</td><td>3.1s</td><td>Today 14:22</td></tr>
+            <tr><td>Content Generator</td><td>Schedule</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Topic: AI trends 2025</td><td><span class="log-status failed">✗ Failed</span></td><td>—</td><td>—</td><td>Today 14:11</td></tr>
+            <tr><td>Email Auto-Responder</td><td>Gmail webhook</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Subject: Invoice #4521...</td><td><span class="log-status success">✓ Success</span></td><td>278</td><td>1.4s</td><td>Today 14:03</td></tr>
+            <tr><td>Lead Qualifier</td><td>GHL form</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Name: Sarah M, Budget...</td><td><span class="log-status success">✓ Success</span></td><td>201</td><td>1.1s</td><td>Today 13:58</td></tr>
+            <tr><td>Support Classifier</td><td>Webhook</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Ticket: Login issue rep...</td><td><span class="log-status success">✓ Success</span></td><td>145</td><td>0.7s</td><td>Today 13:44</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DOCS PANEL -->
+    <div class="panel" id="panel-docs">
+      <div style="max-width:680px">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:14px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--accent)">⚡ Quick Start</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.8">
+            <strong style="color:var(--text)">1. Get your API key</strong> from <a href="https://console.anthropic.com" style="color:var(--accent2)">console.anthropic.com</a><br>
+            <strong style="color:var(--text)">2. Configure it</strong> via Settings → API Keys<br>
+            <strong style="color:var(--text)">3. Test a prompt</strong> in the Prompt Tester panel<br>
+            <strong style="color:var(--text)">4. Build workflows</strong> by connecting Claude to your tools
+          </div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:14px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px">API Integration Example</div>
+          <pre style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;color:#a0aec0;overflow-x:auto"><span style="color:#68d391">// Send a prompt to Claude</span>
+<span style="color:#4a9eff">const</span> response = <span style="color:#4a9eff">await</span> fetch(<span style="color:#fbbf24">'https://api.anthropic.com/v1/messages'</span>, {
+  method: <span style="color:#fbbf24">'POST'</span>,
+  headers: {
+    <span style="color:#fbbf24">'x-api-key'</span>: process.env.ANTHROPIC_API_KEY,
+    <span style="color:#fbbf24">'anthropic-version'</span>: <span style="color:#fbbf24">'2023-06-01'</span>
+  },
+  body: JSON.stringify({
+    model: <span style="color:#fbbf24">'claude-sonnet-4-20250514'</span>,
+    max_tokens: <span style="color:#f97316">1024</span>,
+    messages: [{ role: <span style="color:#fbbf24">'user'</span>, content: userInput }]
+  })
+});
+<span style="color:#4a9eff">const</span> data = <span style="color:#4a9eff">await</span> response.json();
+console.log(data.content[<span style="color:#f97316">0</span>].text);</pre>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px">n8n + Claude Workflow</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-size:11px;text-align:center">
+              <div style="font-size:16px;margin-bottom:4px">📨</div>Gmail Trigger
+            </div>
+            <div style="color:var(--text-faint)">→</div>
+            <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-size:11px;text-align:center">
+              <div style="font-size:16px;margin-bottom:4px">🔄</div>HTTP Request
+            </div>
+            <div style="color:var(--text-faint)">→</div>
+            <div style="background:var(--accent-dim);border:1px solid #ff6b3540;border-radius:8px;padding:10px 14px;font-size:11px;text-align:center;color:var(--accent)">
+              <div style="font-size:16px;margin-bottom:4px">⚡</div>Claude API
+            </div>
+            <div style="color:var(--text-faint)">→</div>
+            <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-size:11px;text-align:center">
+              <div style="font-size:16px;margin-bottom:4px">📤</div>Send Reply
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title">Configure API Key</div>
+    <div class="modal-sub">Enter your Anthropic API key to run real prompts. Without it, the app uses demo mode with simulated responses.</div>
+    <input type="password" class="modal-input" id="modal-api-input" placeholder="sk-ant-api03-..." />
+    <div class="modal-hint">
+      Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.<br>
+      Your key is stored in memory only and never sent to any server other than Anthropic.
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveApiKey()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let apiKey = 'demo';
+let currentPanel = 'dashboard';
+
+const panels = {
+  dashboard: {title:'Dashboard', sub:'Overview of your automation workspace'},
+  workflows: {title:'Workflows', sub:'Manage and monitor your Claude automations'},
+  tester: {title:'Prompt Tester', sub:'Test prompts against Claude in real time'},
+  logs: {title:'Run Logs', sub:'Full history of automation executions'},
+  docs: {title:'Documentation', sub:'Guides and API reference'}
+};
+
+function switchPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.toLowerCase().includes(panels[id]?.title.toLowerCase().split(' ')[0])) {
+      n.classList.add('active');
+    }
+  });
+  document.getElementById('topbar-title').textContent = panels[id]?.title || id;
+  document.getElementById('topbar-sub').textContent = panels[id]?.sub || '';
+  currentPanel = id;
+}
+
+function openModal() { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+document.getElementById('modal-overlay').addEventListener('click', e => { if(e.target === e.currentTarget) closeModal(); });
+
+function saveApiKey() {
+  const key = document.getElementById('modal-api-input').value.trim();
+  if (key && !key.startsWith('sk-ant-')) {
+    document.getElementById('modal-api-input').style.borderColor = 'var(--red)';
+    return;
+  }
+  apiKey = key || 'demo';
+  document.getElementById('api-mode-label').textContent = apiKey === 'demo' ? 'Demo Mode' : 'Live · Connected';
+  document.getElementById('api-mode-label').style.color = apiKey === 'demo' ? '' : 'var(--green)';
+  closeModal();
+}
+
+const templates = {
+  email: {
+    system: `You are an expert email assistant. When given an email, write a professional, concise reply that addresses all key points. Keep it under 150 words.`,
+    user: `Email received:\nFrom: client@example.com\nSubject: Project Update Request\n\nHi, could you send over a quick status update on the automation project? We have a board meeting Friday and need to know where things stand.\n\nThanks, Sarah`
+  },
+  lead: {
+    system: `You are a lead qualification specialist. Score leads from 1-10 and classify as Hot/Warm/Cold. Return JSON with: score, classification, reasoning, next_action.`,
+    user: `New lead from website form:\nName: Michael Torres\nCompany: TechCorp (50 employees)\nBudget: $5,000/month\nTimeline: Want to start next month\nNeed: CRM automation + email workflows\nMessage: "We've been manually managing 200+ leads and it's not scaling. Ready to invest in the right solution."`
+  },
+  summarize: {
+    system: `You are a document analysis expert. Summarize documents into: 1) Executive Summary (2-3 sentences), 2) Key Points (bullet list), 3) Action Items. Be concise and clear.`,
+    user: `Document: Q3 2024 Sales Report\n\nTotal revenue reached $2.4M, up 23% from Q2. The enterprise segment drove 60% of new ARR with an average deal size of $48K. SMB churn increased to 4.2% due to pricing changes. Three new partnerships with HubSpot, Salesforce, and Zapier contributed $340K in referral revenue. Headcount grew from 28 to 34. Key challenge: CAC increased 18% as paid channels became more competitive.`
+  },
+  content: {
+    system: `You are a social media content expert. Create engaging content that drives engagement. Always include relevant hashtags and a clear CTA.`,
+    user: `Create 3 LinkedIn posts about: "How AI automation is helping small businesses save 10+ hours per week"\n\nTarget audience: Small business owners aged 30-50\nTone: Professional but approachable\nGoal: Drive sign-ups for a free automation consultation`
+  },
+  classify: {
+    system: `You are a support ticket classifier. Analyze tickets and return JSON with: category (billing/technical/account/general), urgency (high/medium/low), sentiment (positive/neutral/negative), suggested_team, suggested_response_time.`,
+    user: `Support ticket #4821:\nSubject: Can't login - urgent!\nMessage: I've been trying to login for 2 hours and keep getting "invalid credentials" even though I just reset my password. I have a client demo in 30 minutes and NEED access NOW. This is completely unacceptable for a paid service.\n\nUser: Premium plan, joined 8 months ago`
+  }
+};
+
+function loadTemplate() {
+  const key = document.getElementById('template-select').value;
+  if (!key) return;
+  const t = templates[key];
+  document.getElementById('system-prompt').value = t.system;
+  document.getElementById('user-prompt').value = t.user;
+  updateTokenEstimate();
+}
+
+function updateTokenEstimate() {
+  const sys = document.getElementById('system-prompt').value;
+  const usr = document.getElementById('user-prompt').value;
+  const estimate = Math.round((sys.length + usr.length) / 4);
+  document.getElementById('token-estimate').textContent = `~${estimate} tokens`;
+}
+
+document.getElementById('system-prompt').addEventListener('input', updateTokenEstimate);
+document.getElementById('user-prompt').addEventListener('input', updateTokenEstimate);
+
+const demoResponses = {
+  email: `**Re: Project Update Request**\n\nHi Sarah,\n\nGreat timing — here's a quick status on the automation project:\n\n- ✅ Email workflow: Complete and tested\n- ✅ Lead qualification: Live with 98% accuracy\n- 🔄 Document pipeline: 80% done, deploying Thursday\n- 📅 Full handoff: On track for end of month\n\nHappy to jump on a call before your Friday meeting if helpful.\n\nBest,\nFaisal`,
+  lead: `\`\`\`json\n{\n  "score": 9,\n  "classification": "Hot",\n  "reasoning": "Clear pain point, defined budget ($5K/mo), immediate timeline, decision-maker tone, company size is ideal ICP",\n  "next_action": "Call within 2 hours. Offer same-week demo. Prepare ROI calculator showing time saved on 200+ leads."\n}\n\`\`\``,
+  summarize: `**Executive Summary**\nQ3 2024 delivered strong 23% revenue growth to $2.4M, driven by enterprise wins. However, rising SMB churn and increased CAC signal the need for strategic adjustments heading into Q4.\n\n**Key Points**\n- Revenue: $2.4M (+23% QoQ), enterprise = 60% of new ARR\n- Avg enterprise deal size: $48K\n- SMB churn: 4.2% (up, needs attention)\n- Partnership revenue: $340K from HubSpot, Salesforce, Zapier\n- Team grew: 28 → 34 headcount\n\n**Action Items**\n1. Investigate SMB churn root cause — survey exited customers\n2. Audit paid CAC channels — reallocate to lower-cost sources\n3. Scale partnership referral program — it's working`,
+  content: `**Post 1 — Problem Hook**\nI used to spend 3 hours every Monday on tasks that now take 12 minutes.\n\nHere's what changed: I built a simple AI automation stack for my business.\n\nThe result? 15 hours back every week — that's nearly 2 full workdays.\n\nHere's exactly what I automated 🧵\n\n#SmallBusiness #AIAutomation #Productivity #BusinessGrowth\n\n---\n\n**Post 2 — Social Proof**\n"We were drowning in manual work. Now our team focuses on what actually grows the business."\n\nThat's what a client told me after we automated their lead follow-up, email responses, and report generation.\n\n10 hours saved. Every single week. For a 3-person team.\n\nWant to see if automation can do the same for you? Drop a comment or DM — free consultation this week.\n\n#BusinessAutomation #AI #Efficiency`,
+  classify: `\`\`\`json\n{\n  "category": "technical",\n  "urgency": "high",\n  "sentiment": "negative",\n  "suggested_team": "technical_support_tier_1",\n  "suggested_response_time": "immediate (< 15 minutes)",\n  "notes": "Premium customer with active demo in 30 min. Escalate immediately. Likely password sync issue after reset. Check auth logs for token invalidation errors."\n}\n\`\`\``,
+  default: `Great question! Here's how Claude API automation works:\n\n**The Core Pattern**\nYou send a structured request to the Anthropic API with:\n1. A **system prompt** — defines Claude's role and behavior\n2. **User messages** — the actual input to process\n3. **Model settings** — which Claude model, max response length, etc.\n\n**Simple Example**\n\`\`\`javascript\nconst response = await fetch('https://api.anthropic.com/v1/messages', {\n  method: 'POST',\n  headers: { 'x-api-key': YOUR_KEY },\n  body: JSON.stringify({\n    model: 'claude-sonnet-4-20250514',\n    messages: [{ role: 'user', content: 'Summarize this email...' }]\n  })\n});\n\`\`\`\n\n**Why it's powerful for automation**\nUnlike rigid rule-based systems, Claude *understands context* — so it handles edge cases intelligently without you writing thousands of if/else conditions.`
+};
+
+function getSelectedTemplate() {
+  return document.getElementById('template-select').value || 'default';
+}
+
+async function runPrompt() {
+  const systemPrompt = document.getElementById('system-prompt').value.trim();
+  const userPrompt = document.getElementById('user-prompt').value.trim();
+  if (!userPrompt) return;
+
+  const btn = document.getElementById('run-btn');
+  const outputArea = document.getElementById('output-area');
+  const statusEl = document.getElementById('output-status');
+  const metaBar = document.getElementById('output-meta-bar');
+
+  btn.disabled = true;
+  statusEl.textContent = 'Running...';
+  statusEl.style.color = 'var(--accent)';
+  metaBar.style.display = 'none';
+
+  outputArea.innerHTML = '<div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+
+  const startTime = Date.now();
+
+  try {
+    let reply = '';
+
+    if (apiKey === 'demo') {
+      await new Promise(r => setTimeout(r, 1000 + Math.random() * 800));
+      const tpl = getSelectedTemplate();
+      reply = demoResponses[tpl] || demoResponses.default;
+    } else {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-allow-browser': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }]
+        })
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message); }
+      const data = await res.json();
+      reply = data.content[0].text;
+    }
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    const tokenEst = Math.round(reply.length / 4);
+
+    outputArea.innerHTML = `<div class="output-block">${formatOutput(reply)}</div>`;
+
+    document.getElementById('meta-time').textContent = elapsed + 's';
+    document.getElementById('meta-tokens').textContent = '~' + tokenEst + ' tokens out';
+    metaBar.style.display = 'flex';
+    statusEl.textContent = 'Complete';
+    statusEl.style.color = 'var(--green)';
+
+    addLog(getSelectedTemplate(), elapsed + 's', tokenEst);
+
+  } catch (err) {
+    outputArea.innerHTML = `<div class="output-block" style="color:var(--red);border-color:#f8717130">Error: ${err.message}</div>`;
+    statusEl.textContent = 'Failed';
+    statusEl.style.color = 'var(--red)';
+  }
+
+  btn.disabled = false;
+}
+
+function formatOutput(text) {
+  return text
+    .replace(/```(\w+)?\n?([\s\S]*?)```/g, (_, lang, code) => `<pre>${escHtml(code.trim())}</pre>`)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function copyOutput() {
+  const el = document.querySelector('.output-block');
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText);
+}
+
+function addLog(type, duration, tokens) {
+  const names = { email:'Email Auto-Responder', lead:'Lead Qualifier', summarize:'Document Summarizer', content:'Content Generator', classify:'Support Classifier', default:'Prompt Tester' };
+  const tbody = document.getElementById('log-tbody');
+  const tr = document.createElement('tr');
+  const now = new Date();
+  const time = 'Today ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  tr.innerHTML = `<td>${names[type]||'Prompt Tester'}</td><td>Manual run</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)">Tester input</td><td><span class="log-status success">✓ Success</span></td><td>${tokens}</td><td>${duration}</td><td>${time}</td>`;
+  tbody.insertBefore(tr, tbody.firstChild);
+}
+</script>
+</body>
+</html>
